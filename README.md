@@ -33,6 +33,18 @@ Double-click **Start Analyzer.bat**, or run `python app.py` on any OS. A console
 - `data/calibrations.json` is created the first time you save a calibration.
 - Tests: `python -m unittest discover -s tests`. They run against the simulator, so no VNA is needed.
 
+Project Material
+
+Here is a good threaded solder on Type N Bulkhead you can use for your project: https://www.newark.com/fairview-microwave/sc9279/rf-coaxial-connector-n-coaxial/dp/89AK0776
+
+Good Source for 6.35mm Coax: https://www.tek-stock.com/ut-250a-m17--m17-129-rg-401
+
+Good Source for 3.58mm Coax: https://rfconnection.com/belden-9913f7-cable/coaxial-cable
+
+Good Source for Fiberglass Tube https://mgs4u.com/product/34-od-12-id-18-wall-fiberglass-round-tube
+
+The Bulkhead is 5/8-24 UNEF, I 3D printed both ends of my antennas
+
 ## License
 
 MIT. See [LICENSE](LICENSE). Not affiliated with SYSJOINT; NanoVNA-F is their product.
