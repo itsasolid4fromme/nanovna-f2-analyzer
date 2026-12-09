@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# Saved calibrations hold the VNA's serial number; created on first save.
+data/

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F2 Antenna Analyzer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root app">
+  <header class="topbar">
+    <div class="brand">F2 Antenna Analyzer<span class="brand-sub">for NanoVNA-F V2</span></div>
+    <div class="conn">
+      <span class="dot" id="connDot" aria-hidden="true"></span>
+      <span id="connText" class="conn-text">Not connected</span>
+      <select id="portSel" aria-label="Serial port"></select>
+      <button id="btnConnect" class="btn small">Connect</button>
+      <button id="btnSim" class="btn small ghost" title="Try the app without hardware">Simulator</button>
+    </div>
+    <button id="btnTheme" class="btn small ghost" aria-label="Switch light or dark mode">Dark mode</button>
+  </header>
+
+  <div id="simBar" class="simbar" hidden>
+    <strong>Simulator</strong> attached to the port:
+    <select id="simDut" aria-label="Simulated device"></select>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button role="tab" data-tab="antenna" aria-selected="true">Antenna Check</button>
+    <button role="tab" data-tab="tune" aria-selected="false">Tune</button>
+    <button role="tab" data-tab="cable" aria-selected="false">Cable Check</button>
+    <button role="tab" data-tab="multi" aria-selected="false">Multi-band</button>
+    <button role="tab" data-tab="cal" aria-selected="false">Calibrate</button>
+  </nav>
+
+  <div id="errorBox" class="error" role="alert" hidden></div>
+
+  <main>
+    <!-- Antenna Check -->
+    <section id="tab-antenna" class="tab" role="tabpanel">
+      <div class="controls card">
+        <label>Band <select id="aBand" class="band-select"></select></label>
+        <span class="custom-range" id="aCustom" hidden>
+          <label>From <span class="unit-input"><input id="aLo" type="number" step="0.001" min="0.05" max="3000"> MHz</span></label>
+          <label>To <span class="unit-input"><input id="aHi" type="number" step="0.001" min="0.05" max="3000"> MHz</span></label>
+        </span>
+        <label>Target <span class="unit-input"><input id="aTarget" type="number" step="0.001" min="0.05" max="3000"> MHz</span></label>
+        <label>Sweep
+          <select id="aSpan">
+            <option value="band">Band only</option>
+            <option value="5">Target &plusmn;5%</option>
+            <option value="10">Target &plusmn;10%</option>
+            <option value="25">Target &plusmn;25%</option>
+          </select>
+        </label>
+        <label>Points
+          <select id="aPoints"><option>101</option><option>201</option><option>401</option><option>801</option></select>
+        </label>
+        <label title="Optional: the current length of the element (or each dipole leg) you will trim">Element length
+          <span class="unit-input"><input id="aLength" type="number" step="0.01" min="0" placeholder="optional"> m</span></label>
+        <button id="aRun" class="btn primary">Check antenna</button>
+      </div>
+      <div id="aOut" class="results" hidden></div>
+      <p id="aEmpty" class="empty">Pick a band, connect the antenna's coax to the VNA port, and press <b>Check antenna</b>.</p>
+    </section>
+
+    <!-- Tune -->
+    <section id="tab-tune" class="tab" role="tabpanel" hidden>
+      <div class="controls card">
+        <label>Band <select id="tBand" class="band-select"></select></label>
+        <label>Target <span class="unit-input"><input id="tTarget" type="number" step="0.001" min="0.05" max="3000"> MHz</span></label>
+        <label>Window
+          <select id="tSpan">
+            <option value="0.5">&plusmn;0.5%</option><option value="1">&plusmn;1%</option>
+            <option value="2">&plusmn;2%</option><option value="5">&plusmn;5%</option>
+            <option value="10">&plusmn;10%</option>
+          </select>
+        </label>
+        <label>Points <select id="tPoints"><option>31</option><option>51</option><option>101</option></select></label>
+        <button id="tRun" class="btn primary">Start tuning</button>
+      </div>
+      <div id="tOut" class="tune" hidden>
+        <div class="card tune-hero">
+          <div class="tune-label" id="tLabel">SWR at target</div>
+          <div class="tune-value" id="tValue">&ndash;</div>
+          <div class="tune-status" id="tStatus"></div>
+          <div class="tune-trend" id="tTrend"></div>
+        </div>
+        <div class="tiles" id="tTiles"></div>
+        <div class="card"><div class="chart-title">SWR across the window</div><div id="tChart"></div></div>
+        <div class="meta" id="tMeta"></div>
+      </div>
+      <p id="tEmpty" class="empty">Tune mode sweeps continuously, so you can watch the SWR move while you adjust the antenna or a matching network.</p>
+    </section>
+
+    <!-- Cable -->
+    <section id="tab-cable" class="tab" role="tabpanel" hidden>
+      <div class="controls card">
+        <label>Cable <select id="cType"></select></label>
+        <label>Velocity factor <input id="cVf" type="number" step="0.01" min="0.3" max="1" class="narrow"></label>
+        <label>Max length
+          <select id="cMax"><option value="10">10 m (33 ft)</option><option value="30">30 m (100 ft)</option>
+            <option value="100">100 m (330 ft)</option><option value="300">300 m (1000 ft)</option></select>
+        </label>
+        <label>Far end
+          <select id="cEnd"><option value="open">Open (nothing attached)</option><option value="short">Shorted</option></select>
+        </label>
+        <label title="If you know the real length, the app works out the actual velocity factor">Known length
+          <span class="unit-input"><input id="cKnown" type="number" step="0.01" min="0" placeholder="optional"> m</span></label>
+        <button id="cRun" class="btn primary">Check cable</button>
+      </div>
+      <div id="cOut" class="results" hidden></div>
+      <p id="cEmpty" class="empty">Connect one end of the coax to the VNA and leave the other end open (or shorted). The app measures its length, its loss, and where any faults are.</p>
+    </section>
+
+    <!-- Multi-band -->
+    <section id="tab-multi" class="tab" role="tabpanel" hidden>
+      <div class="card">
+        <div class="section-head">
+          <h2>Band scan</h2>
+          <button id="mRun" class="btn primary">Scan selected bands</button>
+        </div>
+        <div id="mBands" class="band-checks"></div>
+      </div>
+      <div id="mOut" class="multiples"></div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Find resonances</h2>
+          <div class="inline-controls">
+            <select id="rRange" aria-label="Frequency range">
+              <option value="1.6,55">HF + 6 m (1.6 to 55 MHz)</option>
+              <option value="50,500">VHF / UHF (50 to 500 MHz)</option>
+              <option value="700,1100">700 to 1100 MHz (LoRa, 33 cm)</option>
+              <option value="1,3000">Everything (1 MHz to 3 GHz)</option>
+            </select>
+            <button id="rRun" class="btn primary">Find resonances</button>
+          </div>
+        </div>
+        <div id="rOut" hidden></div>
+      </div>
+    </section>
+
+    <!-- Calibrate -->
+    <section id="tab-cal" class="tab" role="tabpanel" hidden>
+      <div class="card">
+        <h2>Calibrate</h2>
+        <p class="lead">Attach the OPEN, SHORT and LOAD standards where the antenna's coax will connect: on the VNA port itself,
+          or at the far end of the jumper you will measure through. Each measurement uses the finest saved calibration that covers its sweep.
+          With none, the app falls back to the VNA's own calibration.</p>
+        <fieldset class="plans">
+          <legend>What to calibrate</legend>
+          <label><input type="radio" name="plan" value="range"> <span><b>Selected band</b> <span id="planBandText"></span><br><small>Fastest and most accurate for one band. 401 points.</small></span></label>
+          <label><input type="radio" name="plan" value="hf"> <span><b>HF + 6 m</b> 0.05 to 64 MHz<br><small>Covers every HF band. 8 sweeps per standard.</small></span></label>
+          <label><input type="radio" name="plan" value="full"> <span><b>Everything</b> 0.05 MHz to 3 GHz<br><small>Covers all tools and bands. 14 sweeps per standard, about a minute each.</small></span></label>
+        </fieldset>
+        <div class="controls">
+          <label>Name <input id="calName" type="text" maxlength="60" class="wide"></label>
+          <button id="calStart" class="btn primary">Start calibration</button>
+        </div>
+        <div id="calWizard" class="wizard" hidden></div>
+      </div>
+      <div class="card">
+        <h2>Saved calibrations</h2>
+        <div id="calList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="footText">F2 Antenna Analyzer 1.0 &middot; runs locally, talks to the VNA over USB</span>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
