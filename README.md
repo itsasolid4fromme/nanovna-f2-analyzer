@@ -36,3 +36,10 @@ Double-click **Start Analyzer.bat**, or run `python app.py` on any OS. A console
 ## License
 
 MIT. See [LICENSE](LICENSE). Not affiliated with SYSJOINT; NanoVNA-F is their product.
+<img width="1920" height="1080" alt="tune" src="https://github.com/user-attachments/assets/49d77597-c426-4b00-aa11-c4972921f226" />
+<img width="1920" height="1080" alt="multiband" src="https://github.com/user-attachments/assets/f185b8f3-b620-4891-b161-9d8db34dfda4" />
+<img width="1920" height="1080" alt="Calibrate" src="https://github.com/user-attachments/assets/23a164cb-3093-4e09-ba72-19aa8312caf9" />
+<img width="1920" height="1080" alt="cablecheck" src="https://github.com/user-attachments/assets/a5a94e54-e0d3-4d24-a485-a3d3dd5c7a85" />
+<img width="1920" height="1080" alt="antenna chcek" src="https://github.com/user-attachments/assets/369a97a5-8f66-4c53-969b-5142067dff1b" />
+<img width="896" height="672" alt="IMG_3158" src="https://github.com/user-attachments/assets/85d3efaa-9c84-49a4-84ec-941c92353908" />
+<img width="896" height="672" alt="IMG_3159" src="https://github.com/user-attachments/assets/e8639e55-4c65-45af-981a-b05921f7af28" />
