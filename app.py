@@ -22,7 +22,7 @@ import rf
 import vna
 
 APP_NAME = "F2 Antenna Analyzer"
-APP_VERSION = "1.0"
+APP_VERSION = "1.1"
 APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
 DATA_DIR = APP_DIR / "data"
@@ -368,6 +368,41 @@ class Analyzer:
             self.cal_store.delete(q["id"])
             return self.status()
 
+    def cal_export(self) -> dict:
+        with self.lock:
+            return {"app": APP_NAME, "kind": "calibrations", "exported": time.time(),
+                    "calibrations": [s.to_dict() for s in self.cal_store.sets]}
+
+    def cal_import(self, q: dict) -> dict:
+        """Add calibrations from an export (or a calibrations.json); ids already here are skipped."""
+        with self.lock:
+            items = q.get("calibrations")
+            if not isinstance(items, list):
+                raise vna.VNAError("That file has no calibrations in it.")
+            have = {s.id for s in self.cal_store.sets}
+            added, bad = [], 0
+            for d in items:
+                try:
+                    cs = rf.CalSet(d)
+                    if not cs.freqs or not (len(cs.freqs) == len(cs.e00) == len(cs.e11) == len(cs.et)):
+                        raise ValueError("ragged calibration")
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    bad += 1
+                    continue
+                if cs.id in have:
+                    continue
+                have.add(cs.id)
+                added.append(cs)
+            if added:
+                self.cal_store.sets.extend(added)
+                self.cal_store.save()
+            st = self.status()
+            sn = self.dev.sn if self.dev else None
+            st["imported"] = {"added": len(added),
+                              "for_this_vna": None if sn is None else sum(1 for c in added if c.sn == sn),
+                              "skipped": len(items) - len(added) - bad, "bad": bad}
+            return st
+
     def sim_dut(self, q: dict) -> dict:
         with self.lock:
             dev = self._require()
@@ -438,6 +473,8 @@ class Handler(BaseHTTPRequestHandler):
             "/api/cal/finish": lambda: a.cal_finish(q),
             "/api/cal/cancel": a.cal_cancel,
             "/api/cal/delete": lambda: a.cal_delete(q),
+            "/api/cal/export": a.cal_export,
+            "/api/cal/import": lambda: a.cal_import(q),
             "/api/sim/dut": lambda: a.sim_dut(q),
         }
         fn = routes.get(urlparse(self.path).path)

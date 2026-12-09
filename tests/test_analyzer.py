@@ -236,6 +236,25 @@ class AnalyzerFlow(unittest.TestCase):
         self.assertIsNone(r["analysis"]["min_at_edge"])
         self.assertEqual(r["analysis"]["hint"]["kind"], "lengthen")
 
+    def test_export_import(self):
+        plan = self.an.cal_start({"plan": "range", "start": 13e6, "stop": 15e6})
+        for std in plan["standards"]:
+            for i in range(len(plan["segments"])):
+                self.an.cal_measure({"standard": std, "index": i})
+        self.an.cal_finish({})
+        exp = json.loads(json.dumps(self.an.cal_export()))
+        self.assertEqual(len(exp["calibrations"]), 1)
+        with tempfile.TemporaryDirectory() as d:
+            other = app.Analyzer(Path(d))
+            other.connect(sim=True)
+            st = other.cal_import(exp)
+            self.assertEqual(st["imported"], {"added": 1, "for_this_vna": 1, "skipped": 0, "bad": 0})
+            self.assertEqual(other.cal_import(exp)["imported"]["skipped"], 1)
+            self.assertEqual(other.cal_import({"calibrations": [{"id": "x"}]})["imported"]["bad"], 1)
+            with self.assertRaises(vna.VNAError):
+                other.cal_import({})
+            other.disconnect()
+
     def test_tune_and_band(self):
         t = self.an.tune({"target": 14.175e6, "span_pct": 2, "points": 51})
         self.assertEqual(len(t["freqs"]), 51)

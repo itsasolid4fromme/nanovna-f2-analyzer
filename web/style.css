@@ -56,6 +56,12 @@ small { color: var(--text-secondary); }
 .brand-sub { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 8px; }
 .conn { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .conn-text { color: var(--text-secondary); max-width: 520px; }
+.vna-pick { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; }
+.vna-pick select { max-width: 220px; }
+.notice { max-width: 1200px; margin: 12px auto 0; padding: 10px 14px; border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--warning); }
+.notice a { color: inherit; }
+.foot a { color: inherit; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--axis); flex: none; }
 .dot.on { background: var(--good); }
 .dot.err { background: var(--critical); }

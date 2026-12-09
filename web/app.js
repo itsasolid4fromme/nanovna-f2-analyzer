@@ -1,5 +1,6 @@
 'use strict';
-/* F2 Antenna Analyzer - browser UI. Talks to app.py over /api/*. */
+/* F2 Antenna Analyzer - browser UI. Talks to app.py over /api/* when app.py runs on this PC;
+   anywhere else (the hosted site) it uses engine.js in the page, which reaches the VNA over Web Serial. */
 
 // ------------------------------------------------------------------ helpers
 const $ = (s, r = document) => r.querySelector(s);
@@ -10,7 +11,22 @@ const Z0 = 50;
 const MINUS = '−';
 let uidSeq = 0;
 
+// ENGINE is set when the page runs on its own (no app.py): engine.js answers the same routes.
+let ENGINE = null;
+const SOURCE_URL = 'https://github.com/itsasolid4fromme/nanovna-f2-analyzer';
+
+async function detectBackend() {
+  if (!['127.0.0.1', 'localhost'].includes(location.hostname)) return 'browser';
+  try {
+    const r = await fetch('/api/status', { cache: 'no-store' });
+    const j = await r.json();
+    if (r.ok && j.app === 'F2 Antenna Analyzer') return 'server';
+  } catch { /* no app.py here */ }
+  return 'browser';
+}
+
 async function api(path, body) {
+  if (ENGINE) return ENGINE.request(path, body);
   const opt = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
   let r;
   try { r = await fetch('/api/' + path, opt); } catch (e) { throw new Error('The analyzer app is not running (start it again from the shortcut).'); }
@@ -130,7 +146,7 @@ const CABLES = [
 const DEFAULTS = {
   tab: 'antenna', band: '20m', span: '10', points: '201', length: '', targets: {}, custom: { lo: 14, hi: 14.35 },
   theme: '', tBand: '20m', tSpan: '2', tPoints: '51', cType: 'rg58', cVf: 0.66, cMax: '30', cEnd: 'open', cKnown: '',
-  multi: ['40m', '20m', '15m', '10m'], rRange: '1.6,55', plan: 'range',
+  multi: ['40m', '20m', '15m', '10m'], rRange: '1.6,55', plan: 'range', vna: 'auto',
 };
 const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('f2a') || '{}'));
 const save = () => localStorage.setItem('f2a', JSON.stringify(S));
@@ -426,8 +442,16 @@ function renderStatus() {
     ? `${d.port} · ${d.model} · firmware ${d.version}${d.device_sweep ? ` · VNA set to ${d.device_sweep[0] / 1e6}–${d.device_sweep[1] / 1e6} MHz` : ''}`
     : (STATUS.error || 'Not connected');
   $('#btnConnect').textContent = STATUS.connected ? 'Disconnect' : 'Connect';
-  $('#portSel').hidden = STATUS.connected;
+  $('#portSel').hidden = STATUS.connected || !!ENGINE;
   $('#btnSim').hidden = STATUS.connected;
+  if (ENGINE) {
+    $('#btnPick').hidden = STATUS.connected || !STATUS.serial_supported;
+    $('#vnaSel').disabled = STATUS.connected;
+  }
+  const lo = (d && d.f_min) || 50e3, hi = (d && d.f_max) || 3000e6;
+  $('#planHfText').textContent = `${fmtRange(lo)} to 64 MHz`;
+  $('#planFullText').textContent = `${fmtRange(lo)} to ${fmtRange(hi)}`;
+  renderNotice();
   const sim = STATUS.connected && d.sim;
   $('#simBar').hidden = !sim;
   if (sim) {
@@ -436,6 +460,44 @@ function renderStatus() {
   }
   renderCalList();
 }
+const fmtRange = (hz) => (hz >= 1e9 ? `${+(hz / 1e9).toFixed(2)} GHz` : hz >= 1e6 ? `${+(hz / 1e6).toFixed(3)} MHz` : `${+(hz / 1e3).toFixed(1)} kHz`);
+
+function renderNotice() {
+  const box = $('#notice');
+  const d = STATUS.device;
+  let html = '';
+  if (ENGINE && !STATUS.serial_supported) {
+    html = `This browser can't talk to USB devices, so it can't reach a VNA. Open this page in <b>Chrome</b> or <b>Edge</b>
+      on a Windows, Mac, Linux or ChromeOS computer. The Simulator works here. You can also run the
+      <a href="${SOURCE_URL}" target="_blank" rel="noopener">desktop version</a>.`;
+  } else if (STATUS.connected && d && d.needs_app_cal && !(STATUS.calibrations || []).length) {
+    html = `The ${esc(d.model)} sends uncalibrated readings over USB (its own calibration only applies on its screen).
+      Calibrate in the <b>Calibrate</b> tab first, with your OPEN, SHORT and LOAD standards, for numbers you can trust.`;
+  }
+  box.innerHTML = html;
+  box.hidden = !html;
+}
+
+function setupBrowserMode() {
+  $('#vnaPick').hidden = false;
+  $('#vnaSel').innerHTML = F2Engine.MODELS.map((m) => `<option value="${m.id}">${esc(m.label)}${m.fMax ? ` (${fmtRange(m.fMin)} to ${fmtRange(m.fMax)})` : ''}</option>`).join('');
+  if (!F2Engine.modelById(S.vna)) S.vna = 'auto';
+  $('#vnaSel').value = S.vna;
+  $('#vnaSel').addEventListener('change', (e) => { S.vna = e.target.value; save(); });
+  $('#brandSub').textContent = 'for NanoVNA, NanoVNA V2 and LiteVNA';
+  $('#footText').innerHTML = `F2 Antenna Analyzer ${F2Engine.APP_VERSION} &middot; runs in your browser and talks to your VNA over USB;
+    nothing is uploaded &middot; <a href="${SOURCE_URL}" target="_blank" rel="noopener">source</a>`;
+  $('#calStoreNote').hidden = false;
+  ENGINE.onchange = async () => { stopTune(); STATUS = await api('status'); renderStatus(); };
+  // Leaving within a few seconds of a sweep: give the VNA back its own settings first.
+  addEventListener('beforeunload', (e) => {
+    if (!ENGINE.dirty) return;
+    ENGINE.restoreNow();
+    e.preventDefault();
+    e.returnValue = '';
+  });
+}
+
 async function loadPorts() {
   try {
     const { ports } = await api('ports');
@@ -444,10 +506,14 @@ async function loadPorts() {
 }
 $('#btnConnect').addEventListener('click', (e) => withBusy(e.target, STATUS.connected ? 'Disconnecting…' : 'Connecting…', async () => {
   stopTune();
-  STATUS = STATUS.connected ? await api('disconnect', {}) : await api('connect', { port: $('#portSel').value });
-  renderStatus(); if (!STATUS.connected) loadPorts();
+  STATUS = STATUS.connected ? await api('disconnect', {}) : await api('connect', { port: $('#portSel').value, model: S.vna });
+  renderStatus(); if (!STATUS.connected && !ENGINE) loadPorts();
 }));
-$('#btnSim').addEventListener('click', (e) => withBusy(e.target, 'Starting…', async () => { STATUS = await api('connect', { sim: true }); renderStatus(); }));
+$('#btnPick').addEventListener('click', (e) => withBusy(e.target, 'Connecting…', async () => {
+  stopTune();
+  STATUS = await api('connect', { model: S.vna, choose: true }); renderStatus();
+}));
+$('#btnSim').addEventListener('click', (e) => withBusy(e.target, 'Starting…', async () => { STATUS = await api('connect', { sim: true, model: S.vna }); renderStatus(); }));
 $('#simDut').addEventListener('change', async (e) => { try { STATUS = await api('sim/dut', { dut: e.target.value }); renderStatus(); } catch (err) { showError(err.message); } });
 
 function applyTheme() {
@@ -834,8 +900,32 @@ function renderCalList() {
   })));
 }
 
+$('#calExport').addEventListener('click', (e) => withBusy(e.target, 'Exporting…', async () => {
+  const data = await api('cal/export', {});
+  if (!data.calibrations.length) throw new Error('There are no calibrations to export yet.');
+  download(`f2-analyzer-calibrations-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data));
+}));
+$('#calImportBtn').addEventListener('click', () => $('#calImportFile').click());
+$('#calImportFile').addEventListener('change', (e) => withBusy($('#calImportBtn'), 'Importing…', async () => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { throw new Error('That file is not a calibration export (it is not JSON).'); }
+  STATUS = await api('cal/import', data);
+  renderStatus();
+  const im = STATUS.imported || { added: 0, skipped: 0, bad: 0 };
+  const other = im.for_this_vna != null ? im.added - im.for_this_vna : 0;
+  const parts = [`Imported ${im.added} calibration${im.added === 1 ? '' : 's'}.`];
+  if (other) parts.push(`${other} of them belong to another VNA and will show up when it is connected.`);
+  if (im.skipped) parts.push(`${im.skipped} ${im.skipped === 1 ? 'was' : 'were'} already here.`);
+  if (im.bad) parts.push(`${im.bad} could not be read.`);
+  $('#calWizard').hidden = false;
+  $('#calWizard').innerHTML = `<div class="status">${statusIcon(im.added ? 'good' : 'warning')}${esc(parts.join(' '))}</div>`;
+}));
+
 // ------------------------------------------------------------------ start-up
-function init() {
+async function init() {
   fillBandSelect($('#aBand'), S.band);
   fillBandSelect($('#tBand'), S.tBand);
   $('#aSpan').value = S.span; $('#aPoints').value = S.points; $('#aLength').value = S.length;
@@ -848,8 +938,12 @@ function init() {
   const [tab, action, view] = location.hash.slice(1).split('/');
   if (view) { antState.view = view; resState.view = view; cableState.view = view; }
   selectTab(tab || S.tab);
-  loadPorts();
-  refreshStatus().then(() => {
+  if ((await detectBackend()) === 'browser') { ENGINE = new F2Engine.Analyzer(); setupBrowserMode(); } else loadPorts();
+  // On the hosted page, reconnect to a VNA this site was already allowed to use (no prompt).
+  const ready = ENGINE && ENGINE.serialSupported
+    ? api('connect', { auto: true, model: S.vna }).then((st) => { STATUS = st; renderStatus(); })
+    : refreshStatus();
+  ready.then(() => {
     if (action !== 'run' || !STATUS.connected) return;
     const btn = { antenna: '#aRun', tune: '#tRun', cable: '#cRun', multi: '#mRun', res: '#rRun' }[tab];
     if (btn) $(btn).click();

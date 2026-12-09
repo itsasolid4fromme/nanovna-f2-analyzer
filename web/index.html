@@ -9,16 +9,22 @@
 <body>
 <div class="viz-root app">
   <header class="topbar">
-    <div class="brand">F2 Antenna Analyzer<span class="brand-sub">for NanoVNA-F V2</span></div>
+    <div class="brand">F2 Antenna Analyzer<span class="brand-sub" id="brandSub">for NanoVNA-F V2</span></div>
+    <label class="vna-pick" id="vnaPick" hidden>VNA
+      <select id="vnaSel" aria-label="VNA model"></select>
+    </label>
     <div class="conn">
       <span class="dot" id="connDot" aria-hidden="true"></span>
       <span id="connText" class="conn-text">Not connected</span>
       <select id="portSel" aria-label="Serial port"></select>
       <button id="btnConnect" class="btn small">Connect</button>
+      <button id="btnPick" class="btn small ghost" title="Choose a different USB device" hidden>Other device&hellip;</button>
       <button id="btnSim" class="btn small ghost" title="Try the app without hardware">Simulator</button>
     </div>
     <button id="btnTheme" class="btn small ghost" aria-label="Switch light or dark mode">Dark mode</button>
   </header>
+
+  <div id="notice" class="notice" role="status" hidden></div>
 
   <div id="simBar" class="simbar" hidden>
     <strong>Simulator</strong> attached to the port:
@@ -151,8 +157,8 @@
         <fieldset class="plans">
           <legend>What to calibrate</legend>
           <label><input type="radio" name="plan" value="range"> <span><b>Selected band</b> <span id="planBandText"></span><br><small>Fastest and most accurate for one band. 401 points.</small></span></label>
-          <label><input type="radio" name="plan" value="hf"> <span><b>HF + 6 m</b> 0.05 to 64 MHz<br><small>Covers every HF band. 8 sweeps per standard.</small></span></label>
-          <label><input type="radio" name="plan" value="full"> <span><b>Everything</b> 0.05 MHz to 3 GHz<br><small>Covers all tools and bands. 14 sweeps per standard, about a minute each.</small></span></label>
+          <label><input type="radio" name="plan" value="hf"> <span><b>HF + 6 m</b> <span id="planHfText">0.05 to 64 MHz</span><br><small>Covers every HF band.</small></span></label>
+          <label><input type="radio" name="plan" value="full"> <span><b>Everything</b> <span id="planFullText">0.05 MHz to 3 GHz</span><br><small>Covers all tools and bands. Takes a few minutes per standard.</small></span></label>
         </fieldset>
         <div class="controls">
           <label>Name <input id="calName" type="text" maxlength="60" class="wide"></label>
@@ -161,16 +167,25 @@
         <div id="calWizard" class="wizard" hidden></div>
       </div>
       <div class="card">
-        <h2>Saved calibrations</h2>
+        <div class="section-head">
+          <h2>Saved calibrations</h2>
+          <div class="inline-controls">
+            <button id="calExport" class="btn small ghost" title="Save every calibration to a file">Export</button>
+            <button id="calImportBtn" class="btn small ghost" title="Load calibrations from an exported file">Import</button>
+            <input id="calImportFile" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <p id="calStoreNote" class="lead" hidden>Calibrations are kept in this browser only. Export them now and then: clearing the browser's site data deletes them.</p>
         <div id="calList"></div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <span id="footText">F2 Antenna Analyzer 1.0 &middot; runs locally, talks to the VNA over USB</span>
+    <span id="footText">F2 Antenna Analyzer 1.1 &middot; runs locally, talks to the VNA over USB</span>
   </footer>
 </div>
+<script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
