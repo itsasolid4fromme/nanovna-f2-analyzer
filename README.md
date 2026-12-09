@@ -59,7 +59,7 @@ The site is static files. `deploy/` serves `web/` with an unprivileged, read-onl
 
 ```sh
 git clone https://github.com/itsasolid4fromme/nanovna-f2-analyzer.git
-cd nanovna-f2-analyzer/deploy && docker compose up -d     # listens on :41470
+cd nanovna-f2-analyzer/deploy && docker compose up -d     # listens on :8817
 ```
 
 Put an HTTPS reverse proxy in front of it, because browsers only allow Web Serial on HTTPS pages (and on `localhost`). Run `git pull` to update; no restart is needed.

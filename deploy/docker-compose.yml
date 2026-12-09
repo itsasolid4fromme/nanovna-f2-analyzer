@@ -1,7 +1,7 @@
 # Serves web/ as a static site. Everything runs in the visitor's browser (Web Serial), so
 # there is no backend: put any HTTPS reverse proxy in front (Web Serial needs HTTPS).
 #
-#   cd deploy && docker compose up -d        # then proxy https://your.host -> this host:41470
+#   cd deploy && docker compose up -d        # then proxy https://your.host -> this host:8817
 #   git pull                                 # updates the site; no restart needed
 services:
   web:
@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     read_only: true
     ports:
-      - "41470:8080"
+      - "8817:8080"
     volumes:
       - ../web:/usr/share/nginx/html:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
