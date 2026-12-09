@@ -181,6 +181,26 @@
     </section>
   </main>
 
+  <dialog id="calGate" class="gate" closedby="none" aria-labelledby="gateTitle" aria-describedby="gateBody">
+    <h2 id="gateTitle">Calibrate your VNA before you measure</h2>
+    <div id="gateBody">
+      <p>Readings on this page are only as accurate as your VNA's calibration. Before you trust any SWR,
+        impedance or cable result, calibrate with OPEN, SHORT and LOAD standards:</p>
+      <ul>
+        <li>over the frequency range you are going to measure,</li>
+        <li>at the point where the antenna or cable connects: on the VNA port itself, or at the far end of any
+          jumper or adapter you measure through,</li>
+        <li>in the <b>Calibrate</b> tab here, or in your VNA's own calibration menu. A NanoVNA V2 or LiteVNA must be
+          calibrated in the Calibrate tab, because its own calibration doesn't apply to readings sent over USB.</li>
+      </ul>
+      <p>Calibrate again when you change cables, adapters or the frequency range.</p>
+    </div>
+    <div class="gate-actions">
+      <button id="gateCal" class="btn">Take me to Calibrate</button>
+      <button id="gateOk" class="btn primary">I understand</button>
+    </div>
+  </dialog>
+
   <footer class="foot">
     <span id="footText">F2 Antenna Analyzer 1.1 &middot; runs locally, talks to the VNA over USB</span>
   </footer>

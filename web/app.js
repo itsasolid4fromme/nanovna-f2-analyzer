@@ -924,6 +924,25 @@ $('#calImportFile').addEventListener('change', (e) => withBusy($('#calImportBtn'
   $('#calWizard').innerHTML = `<div class="status">${statusIcon(im.added ? 'good' : 'warning')}${esc(parts.join(' '))}</div>`;
 }));
 
+// ------------------------------------------------------------------ calibrate-first warning
+// Shown until acknowledged, then remembered in this browser. Bump GATE_VERSION to show it again to everyone.
+const GATE_VERSION = 1;
+function showCalGate() {
+  const dlg = $('#calGate');
+  if (S.calAck >= GATE_VERSION || !dlg || !dlg.showModal) return;
+  const acknowledge = (toCal) => {
+    S.calAck = GATE_VERSION; save();
+    dlg.close();
+    if (toCal) { selectTab('cal'); history.replaceState(null, '', '#cal'); window.scrollTo(0, 0); }
+  };
+  dlg.addEventListener('cancel', (e) => e.preventDefault());                  // Esc doesn't skip it
+  dlg.addEventListener('close', () => { if (!(S.calAck >= GATE_VERSION)) dlg.showModal(); });   // nor any other way out
+  $('#gateOk').addEventListener('click', () => acknowledge(false));
+  $('#gateCal').addEventListener('click', () => acknowledge(true));
+  dlg.showModal();
+  $('#gateOk').focus();
+}
+
 // ------------------------------------------------------------------ start-up
 async function init() {
   fillBandSelect($('#aBand'), S.band);
@@ -938,13 +957,14 @@ async function init() {
   const [tab, action, view] = location.hash.slice(1).split('/');
   if (view) { antState.view = view; resState.view = view; cableState.view = view; }
   selectTab(tab || S.tab);
+  showCalGate();
   if ((await detectBackend()) === 'browser') { ENGINE = new F2Engine.Analyzer(); setupBrowserMode(); } else loadPorts();
   // On the hosted page, reconnect to a VNA this site was already allowed to use (no prompt).
   const ready = ENGINE && ENGINE.serialSupported
     ? api('connect', { auto: true, model: S.vna }).then((st) => { STATUS = st; renderStatus(); })
     : refreshStatus();
   ready.then(() => {
-    if (action !== 'run' || !STATUS.connected) return;
+    if (action !== 'run' || !STATUS.connected || !(S.calAck >= GATE_VERSION)) return;
     const btn = { antenna: '#aRun', tune: '#tRun', cable: '#cRun', multi: '#mRun', res: '#rRun' }[tab];
     if (btn) $(btn).click();
     if (tab === 'multi') setTimeout(() => $('#rRun').click(), 50);

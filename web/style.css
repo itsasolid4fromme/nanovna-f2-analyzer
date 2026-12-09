@@ -62,6 +62,15 @@ small { color: var(--text-secondary); }
   background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--warning); }
 .notice a { color: inherit; }
 .foot a { color: inherit; }
+.gate { max-width: 580px; width: calc(100% - 32px); padding: 22px 24px 18px; border: 1px solid var(--border);
+  border-top: 5px solid var(--warning); border-radius: 12px; background: var(--surface-1); color: var(--text-primary);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
+.gate::backdrop { background: rgba(0, 0, 0, 0.6); }
+.gate h2 { margin: 0 0 10px; font-size: 19px; }
+.gate p, .gate li { line-height: 1.45; }
+.gate ul { padding-left: 20px; margin: 8px 0 12px; }
+.gate li { margin-bottom: 4px; }
+.gate-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--axis); flex: none; }
 .dot.on { background: var(--good); }
 .dot.err { background: var(--critical); }
